@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
 } from 'recharts';
@@ -7,11 +7,12 @@ import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { WHATSAPP_NUMBER } from '../config';
 
-export default function ResultsDashboard({ results, leadData }) {
+export default function ResultsDashboard({ results }) {
   const dashboardRef = useRef(null);
+  const [copied, setCopied] = useState(false);
 
   const whatsappMessage = encodeURIComponent(
-    `Olá! Fiz a Calculadora de Precificação da minha clínica "${leadData.clinica}" e descobri que minha hora real é ${formatCurrency(results.lucroHoraReal)}/hora${results.procedimentosAbaixoCusto.length > 0 ? ` e tenho ${results.procedimentosAbaixoCusto.length} procedimento(s) abaixo do custo` : ''}. Gostaria de saber como atrair pacientes que valorizam qualidade.`
+    `Olá! Fiz a Calculadora de Precificação e descobri que minha hora real é ${formatCurrency(results.lucroHoraReal)}/hora${results.procedimentosAbaixoCusto.length > 0 ? ` e tenho ${results.procedimentosAbaixoCusto.length} procedimento(s) abaixo do custo` : ''}. Gostaria de saber como atrair pacientes que valorizam qualidade.`
   );
   const whatsappLink = `https://wa.me/${WHATSAPP_NUMBER}?text=${whatsappMessage}`;
 
@@ -25,9 +26,28 @@ export default function ResultsDashboard({ results, leadData }) {
       const imgWidth = pageWidth - 20;
       const imgHeight = (canvas.height * imgWidth) / canvas.width;
       pdf.addImage(imgData, 'PNG', 10, 10, imgWidth, imgHeight);
-      pdf.save(`precificacao-${leadData.clinica.toLowerCase().replace(/\s+/g, '-')}.pdf`);
+      pdf.save('precificacao.pdf');
     } catch {
       alert('Erro ao gerar PDF. Tente novamente.');
+    }
+  };
+
+  const handleShare = async () => {
+    const url = window.location.href;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      // Fallback
+      const textarea = document.createElement('textarea');
+      textarea.value = url;
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
     }
   };
 
@@ -49,7 +69,6 @@ export default function ResultsDashboard({ results, leadData }) {
 
         <div className="results-header fade-up">
           <h2>Resultado da Precificação</h2>
-          <div className="clinic-name">{leadData.clinica} — {leadData.cidade || 'Brasil'}</div>
           <div style={{ fontSize: 13, color: '#999', marginTop: 4 }}>Regime: {results.regimeName}</div>
         </div>
 
@@ -176,6 +195,10 @@ export default function ResultsDashboard({ results, leadData }) {
           </a>
           <br />
           <button className="btn-secondary" onClick={handleExportPDF}>Baixar Precificação em PDF</button>
+          <br />
+          <button className="btn-secondary" onClick={handleShare} style={{ marginTop: 8 }}>
+            {copied ? 'Link copiado!' : 'Compartilhar Resultado'}
+          </button>
         </div>
 
         <div className="footer">

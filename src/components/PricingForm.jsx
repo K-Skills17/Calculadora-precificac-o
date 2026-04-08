@@ -10,7 +10,7 @@ const emptyProcedure = {
   quantidadeMensal: '',
 };
 
-export default function PricingForm({ leadData, onCalculate }) {
+export default function PricingForm({ onCalculate }) {
   const [clinica, setClinica] = useState({
     aluguel: '',
     folha: '',
@@ -74,12 +74,12 @@ export default function PricingForm({ leadData, onCalculate }) {
       <div className="container">
         <div className="progress-bar">
           <div className="progress-step active" />
-          <div className="progress-step active" />
+          <div className="progress-step" />
           <div className="progress-step" />
         </div>
 
         <div className="diagnostic-header fade-up">
-          <h2>Precificação de {leadData.clinica}</h2>
+          <h2>Calculadora de Precificação</h2>
           <p>Preencha os dados reais da clínica e dos procedimentos que você mais realiza.</p>
         </div>
 
