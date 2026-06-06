@@ -2,6 +2,14 @@ import { useState } from 'react';
 import { formatCurrency } from '../utils/calculations';
 import { sendToSheet } from '../utils/sheets';
 
+function encodeResults(data) {
+  try {
+    return window.btoa(encodeURIComponent(JSON.stringify(data)));
+  } catch {
+    return null;
+  }
+}
+
 export default function TeaserGate({ results, formInputs, onLeadSubmitted }) {
   const [form, setForm] = useState({ nome: '', clinica: '', email: '', whatsapp: '', cidade: '' });
   const [submitting, setSubmitting] = useState(false);
@@ -22,6 +30,37 @@ export default function TeaserGate({ results, formInputs, onLeadSubmitted }) {
       totalReceitaAtual: results.totalReceitaAtual,
       abaixoCusto: results.procedimentosAbaixoCusto.length,
     });
+
+    // Send to WhatsApp chatbot + AI analysis (fire-and-forget, don't block UX)
+    const reportUrl = window.location.origin + window.location.pathname + '#results=' + encodeResults(results);
+    const topIssues = results.procedimentosAbaixoCusto.map(p => `${p.nome} esta abaixo do custo`);
+
+    fetch('/api/send-whatsapp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: form.nome,
+        phone: form.whatsapp,
+        clinicName: form.clinica,
+        email: form.email,
+        city: form.cidade,
+        reportUrl,
+        pricingData: {
+          lucroHoraReal: results.lucroHoraReal,
+          custoPorHora: results.custoPorHora,
+          abaixoCusto: results.procedimentosAbaixoCusto.length,
+          totalProcedimentos: results.results.length,
+          topIssues,
+          procedures: results.results.slice(0, 8).map(r => ({
+            nome: r.nome,
+            precoAtual: r.precoAtual,
+            precoRecomendado: r.precoRecomendado,
+            custoTotal: r.custoTotal,
+            abaixoCusto: r.abaixoCusto,
+          })),
+        },
+      }),
+    }).catch(err => console.error('WhatsApp send error:', err));
 
     setSubmitting(false);
     onLeadSubmitted(form);
